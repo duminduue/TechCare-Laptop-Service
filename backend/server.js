@@ -216,6 +216,10 @@ const repairSchema = new mongoose.Schema(
     aiModelVersion: { type: String, default: "" },
     aiDataSource: { type: String, default: "" },
     aiTopPredictions: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    aiDiagnosisText: { type: String, default: "" },
+    aiRecommendedChecks: { type: [String], default: [] },
+    aiRecommendedParts: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    aiEstimatedCost: { type: mongoose.Schema.Types.Mixed, default: null },
 
   },
 
@@ -637,6 +641,10 @@ app.post("/api/repairs", async (req, res) => {
       aiModelVersion = "",
       aiDataSource = "",
       aiTopPredictions = [],
+      aiDiagnosisText = "",
+      aiRecommendedChecks = [],
+      aiRecommendedParts = [],
+      aiEstimatedCost = null,
 
     } = req.body;
 
@@ -679,6 +687,10 @@ app.post("/api/repairs", async (req, res) => {
         aiModelVersion,
         aiDataSource,
         aiTopPredictions,
+        aiDiagnosisText,
+        aiRecommendedChecks,
+        aiRecommendedParts,
+        aiEstimatedCost,
 
       });
 
