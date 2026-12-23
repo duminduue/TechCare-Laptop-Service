@@ -32,6 +32,15 @@ type Repair = {
   cost: number
   date: string
   partsUsed: RepairPart[]
+  aiPrediction?: string
+  aiConfidence?: number | null
+  aiModelVersion?: string
+  aiDataSource?: string
+  aiTopPredictions?: AIPrediction[]
+  aiDiagnosisText?: string
+  aiRecommendedChecks?: string[]
+  aiRecommendedParts?: string[]
+  aiEstimatedCost?: { min: number; max: number; currency?: string } | null
 }
 
 type RepairForm = {
@@ -257,6 +266,22 @@ function RepairManagement() {
         .split('T')[0],
     })
 
+    if (repair.aiPrediction || repair.aiDiagnosisText) {
+      setAiDiagnosis({
+        success: true,
+        input: { brand: repair.brand, model: repair.model, fault: repair.fault },
+        diagnosis: repair.aiDiagnosisText || repair.diagnosis || "Saved AI diagnosis",
+        prediction: repair.aiPrediction || "",
+        checks: repair.aiRecommendedChecks || [],
+        recommendedParts: repair.aiRecommendedParts || [],
+        estimatedCost: repair.aiEstimatedCost || { min: 0, max: 0, currency: "LKR" },
+        confidence: repair.aiConfidence ?? 0,
+        topPredictions: repair.aiTopPredictions || [],
+        modelVersion: repair.aiModelVersion || "",
+        dataSource: repair.aiDataSource || "",
+        message: "Previously saved AI diagnosis",
+      })
+    }
     setShowForm(true)
 
     setError('')
@@ -1701,6 +1726,20 @@ function RepairManagement() {
                   </div>
                 </div>
               )}
+
+            {/* SAVED AI DIAGNOSIS */}
+            {editingRepair && aiDiagnosis && (
+              <div className="full-width" style={{ marginTop: 16, padding: 18, border: "1px solid #c7d2fe", borderRadius: 10, background: "#eef2ff" }}>
+                <h3 style={{ marginTop: 0 }}>🤖 Saved AI Diagnosis</h3>
+                <p><strong>Prediction:</strong> {aiDiagnosis.prediction || "Not recorded"}</p>
+                <p><strong>Confidence:</strong> {aiDiagnosis.confidence > 1 ? aiDiagnosis.confidence.toFixed(2) + "%" : (aiDiagnosis.confidence * 100).toFixed(2) + "%"}</p>
+                <p><strong>Diagnosis:</strong> {aiDiagnosis.diagnosis}</p>
+                <p><strong>Model:</strong> {aiDiagnosis.modelVersion || "V2"} · {aiDiagnosis.dataSource || "OpenRepairData"}</p>
+                {aiDiagnosis.checks.length > 0 && <><strong>Recommended Checks</strong><ul>{aiDiagnosis.checks.map((check, i) => <li key={i}>{check}</li>)}</ul></>}
+                {aiDiagnosis.recommendedParts.length > 0 && <><strong>Recommended Parts</strong><ul>{aiDiagnosis.recommendedParts.map((part, i) => <li key={i}>{part}</li>)}</ul></>}
+                {aiDiagnosis.estimatedCost && <p><strong>AI Estimated Cost:</strong> LKR {aiDiagnosis.estimatedCost.min.toLocaleString()} – {aiDiagnosis.estimatedCost.max.toLocaleString()}</p>}
+              </div>
+            )}
 
             {/* DIAGNOSIS */}
 
