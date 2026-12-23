@@ -178,6 +178,9 @@ function RepairManagement() {
   const [showAIResult, setShowAIResult] =
     useState(false)
 
+  const [viewingRepair, setViewingRepair] =
+    useState<Repair | null>(null)
+
   // =====================================================
   // LOAD REPAIRS + INVENTORY
   // =====================================================
@@ -262,7 +265,20 @@ function RepairManagement() {
 
     setSelectedParts([])
 
-    setAiDiagnosis(null)
+    setAiDiagnosis(repair.aiPrediction || repair.aiDiagnosisText ? {
+      success: true,
+      input: { brand: repair.brand, model: repair.model, fault: repair.fault },
+      diagnosis: repair.aiDiagnosisText || repair.diagnosis || "",
+      prediction: repair.aiPrediction || "",
+      checks: repair.aiRecommendedChecks || [],
+      recommendedParts: repair.aiRecommendedParts || [],
+      estimatedCost: repair.aiEstimatedCost || { min: 0, max: 0, currency: "LKR" },
+      confidence: repair.aiConfidence ?? 0,
+      topPredictions: repair.aiTopPredictions || [],
+      modelVersion: repair.aiModelVersion || "",
+      dataSource: repair.aiDataSource || "",
+      message: "Saved diagnosis",
+    } : null)
     setShowAIResult(false)
 
     setForm({
@@ -1025,6 +1041,35 @@ function RepairManagement() {
           }}
         >
           {success}
+        </div>
+      )}
+
+      {viewingRepair && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,.55)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+          <div style={{ background: "white", color: "#0f172a", borderRadius: 12, padding: 24, width: "min(760px, 95vw)", maxHeight: "85vh", overflowY: "auto" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h2>Repair Details — {viewingRepair.jobId}</h2>
+              <button type="button" onClick={() => setViewingRepair(null)}>✕ Close</button>
+            </div>
+            <p><strong>Customer:</strong> {viewingRepair.customer} · {viewingRepair.phone}</p>
+            <p><strong>Device:</strong> {viewingRepair.brand} {viewingRepair.model} · Serial: {viewingRepair.serial || "—"}</p>
+            <p><strong>Reported Fault:</strong> {viewingRepair.fault}</p>
+            <p><strong>Status:</strong> {viewingRepair.status} · <strong>Received:</strong> {viewingRepair.date}</p>
+            <p><strong>Technician Diagnosis:</strong> {viewingRepair.diagnosis || "Not entered"}</p>
+            <p><strong>Repair Cost:</strong> LKR {Number(viewingRepair.cost || 0).toLocaleString()}</p>
+            <hr />
+            <h3>🤖 Saved AI Diagnosis</h3>
+            {viewingRepair.aiPrediction || viewingRepair.aiDiagnosisText ? <>
+              <p><strong>Predicted Fault:</strong> {viewingRepair.aiPrediction || "—"}</p>
+              <p><strong>Confidence:</strong> {viewingRepair.aiConfidence == null ? "—" : (viewingRepair.aiConfidence > 1 ? viewingRepair.aiConfidence.toFixed(2) + "%" : (viewingRepair.aiConfidence * 100).toFixed(2) + "%")}</p>
+              <p><strong>AI Diagnosis:</strong> {viewingRepair.aiDiagnosisText || "—"}</p>
+              <p><strong>Model:</strong> {viewingRepair.aiModelVersion || "V2"} · {viewingRepair.aiDataSource || "OpenRepairData"}</p>
+              {viewingRepair.aiRecommendedChecks?.length ? <><strong>Recommended Checks</strong><ul>{viewingRepair.aiRecommendedChecks.map((x,i)=><li key={i}>{x}</li>)}</ul></> : null}
+              {viewingRepair.aiRecommendedParts?.length ? <><strong>Recommended Parts</strong><ul>{viewingRepair.aiRecommendedParts.map((x,i)=><li key={i}>{x}</li>)}</ul></> : null}
+              {viewingRepair.aiEstimatedCost ? <p><strong>AI Estimated Cost:</strong> LKR {Number(viewingRepair.aiEstimatedCost.min || 0).toLocaleString()} – {Number(viewingRepair.aiEstimatedCost.max || 0).toLocaleString()}</p> : null}
+              {viewingRepair.aiTopPredictions?.length ? <><strong>Top predictions</strong><ul>{viewingRepair.aiTopPredictions.map((x,i)=><li key={i}>{x.category}: {(x.confidence > 1 ? x.confidence : x.confidence * 100).toFixed(2)}%</li>)}</ul></> : null}
+            </> : <p>No AI diagnosis saved for this repair yet. Open Edit and run AI Diagnose, then save.</p>}
+          </div>
         </div>
       )}
 
@@ -2388,6 +2433,14 @@ function RepairManagement() {
                             'wrap',
                         }}
                       >
+
+                        <button
+                          type="button"
+                          onClick={() => setViewingRepair(repair)}
+                          style={{ border: "none", background: "#dcfce7", color: "#166534", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", fontWeight: "600" }}
+                        >
+                          👁 View
+                        </button>
 
                         <button
                           type="button"
