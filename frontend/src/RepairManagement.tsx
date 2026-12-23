@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-type InventoryItem = {
+type CustomerOption = { _id: string; customerId: string; name: string; phone: string }\n\ntype InventoryItem = {
   _id: string
   partName: string
   category: string
@@ -83,7 +83,7 @@ type AIDiagnosis = {
 const API_URL =
   'http://localhost:5000/api/repairs'
 
-const INVENTORY_URL =
+const CUSTOMER_URL = 'http://localhost:5000/api/customers'\n\nconst INVENTORY_URL =
   'http://localhost:5000/api/inventory'
 
 const AI_DIAGNOSIS_URL =
@@ -119,7 +119,7 @@ function RepairManagement() {
   const [repairs, setRepairs] =
     useState<Repair[]>([])
 
-  const [inventory, setInventory] =
+  const [customers, setCustomers] = useState<CustomerOption[]>([])\n\n  const [inventory, setInventory] =
     useState<InventoryItem[]>([])
 
   const [showForm, setShowForm] =
@@ -1040,6 +1040,20 @@ function RepairManagement() {
           <div className="form-grid">
 
             {/* CUSTOMER */}
+
+            <label>
+              Registered Customer
+              <select
+                value={form.customerId}
+                onChange={(e) => {
+                  const selected = customers.find((c) => c._id === e.target.value)
+                  setForm((old) => ({ ...old, customerId: selected?._id || '', customer: selected?.name || old.customer, phone: selected?.phone || old.phone }))
+                }}
+              >
+                <option value="">Manual entry / unregistered customer</option>
+                {customers.map((customer) => <option key={customer._id} value={customer._id}>{customer.customerId} — {customer.name} ({customer.phone})</option>)}
+              </select>
+            </label>
 
             <label>
               Customer Name *
