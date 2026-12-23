@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 
-type CustomerOption = { _id: string; customerId: string; name: string; phone: string }\n\ntype InventoryItem = {
+type CustomerOption = { _id: string; customerId: string; name: string; phone: string }
+
+type InventoryItem = {
   _id: string
   partName: string
   category: string
@@ -35,6 +37,7 @@ type Repair = {
 }
 
 type RepairForm = {
+  customerId: string
   customer: string
   phone: string
   brand: string
@@ -83,7 +86,9 @@ type AIDiagnosis = {
 const API_URL =
   'http://localhost:5000/api/repairs'
 
-const CUSTOMER_URL = 'http://localhost:5000/api/customers'\n\nconst INVENTORY_URL =
+const CUSTOMER_URL = 'http://localhost:5000/api/customers'
+
+const INVENTORY_URL =
   'http://localhost:5000/api/inventory'
 
 const AI_DIAGNOSIS_URL =
@@ -101,6 +106,7 @@ const statusOptions = [
 ]
 
 const emptyForm: RepairForm = {
+  customerId: '',
   customer: '',
   phone: '',
   brand: '',
@@ -119,7 +125,11 @@ function RepairManagement() {
   const [repairs, setRepairs] =
     useState<Repair[]>([])
 
-  const [customers, setCustomers] = useState<CustomerOption[]>([])\n\n  const [inventory, setInventory] =
+  const [customers, setCustomers] = useState<CustomerOption[]>([])
+
+  const [customers, setCustomers] = useState<CustomerOption[]>([])
+
+  const [inventory, setInventory] =
     useState<InventoryItem[]>([])
 
   const [showForm, setShowForm] =
@@ -169,17 +179,12 @@ function RepairManagement() {
       setLoading(true)
       setError('')
 
-      const [
-        repairsResponse,
-        inventoryResponse,
-      ] = await Promise.all([
-        fetch(API_URL),
-        fetch(INVENTORY_URL),
-      ])
+      const [repairsResponse, inventoryResponse, customersResponse] = await Promise.all([fetch(API_URL), fetch(INVENTORY_URL), fetch(CUSTOMER_URL)])
 
       if (
         !repairsResponse.ok ||
-        !inventoryResponse.ok
+        !inventoryResponse.ok ||
+        !customersResponse.ok
       ) {
         throw new Error(
           'Failed to load data'
@@ -191,6 +196,8 @@ function RepairManagement() {
 
       const inventoryData =
         await inventoryResponse.json()
+      const customersData = await customersResponse.json()
+      setCustomers(customersData)
 
       setRepairs(
         repairsData
@@ -282,6 +289,7 @@ function RepairManagement() {
     setShowAIResult(false)
 
     setForm({
+      customerId: repair.customerId || '',
       customer:
         repair.customer,
 
@@ -567,6 +575,7 @@ function RepairManagement() {
       setSuccess('')
 
       const repairData = {
+        ...(form.customerId ? { customerId: form.customerId } : {}),
         customer:
           form.customer,
 
