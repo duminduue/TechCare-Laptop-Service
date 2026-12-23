@@ -1478,7 +1478,7 @@ function RepairManagement() {
                           fontWeight: '800',
                         }}
                       >
-                        {aiDiagnosis.confidence}%
+                        {(Number(aiDiagnosis.confidence) * 100).toFixed(2)}%
                       </div>
 
                       <div
@@ -1494,7 +1494,7 @@ function RepairManagement() {
                           style={{
                             height: '100%',
                             width: `${Math.min(
-                              aiDiagnosis.confidence,
+                              Number(aiDiagnosis.confidence) * 100,
                               100
                             )}%`,
                             background: '#4f46e5',
@@ -1583,7 +1583,7 @@ function RepairManagement() {
                                   color: '#64748b',
                                 }}
                               >
-                                {Number(item.confidence).toFixed(2)}%
+                                {(Number(item.confidence) * 100).toFixed(2)}%
                               </div>
 
                               <div
@@ -1599,7 +1599,7 @@ function RepairManagement() {
                                   style={{
                                     height: '100%',
                                     width: `${Math.min(
-                                      Number(item.confidence) || 0,
+                                      (Number(item.confidence) || 0) * 100,
                                       100
                                     )}%`,
                                     background: '#6366f1',
