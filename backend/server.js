@@ -531,7 +531,7 @@ app.get("/api/customers", async (req, res) => {
     const result = customers.map(customer => {
       const linked = repairs.filter(r =>
         (r.customer || "").trim().toLowerCase() === customer.name.trim().toLowerCase() &&
-        (r.phone || "").replace(/\\D/g, "") === customer.phone.replace(/\\D/g, "")
+        (r.phone || "").replace(/\D/g, "") === customer.phone.replace(/\D/g, "")
       );
       return { ...customer.toObject(), totalRepairs: linked.length,
         activeRepairs: linked.filter(r => activeStatuses.includes(r.status)).length,
