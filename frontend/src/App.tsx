@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import RepairManagement from './RepairManagement'
 import InventoryManagement from './InventoryManagement'
 import AIIntelligence from './AIIntelligence'
+import CustomerManagement from './CustomerManagement'
 
 import './App.css'
 
@@ -214,6 +215,8 @@ function App() {
           'Inventory' && (
           <InventoryManagement />
         )}
+
+        {activePage === 'Customers' && <CustomerManagement />}
 
         {/* =========================
             AI INTELLIGENCE
@@ -543,7 +546,9 @@ function App() {
           activePage !==
             'Inventory' &&
           activePage !==
-            'AI Intelligence' && (
+            'AI Intelligence' &&
+          activePage !==
+            'Customers' && (
 
           <div className="panel">
 
