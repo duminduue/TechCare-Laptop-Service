@@ -133,6 +133,9 @@ function RepairManagement() {
   const [inventory, setInventory] =
     useState<InventoryItem[]>([])
 
+  const [customers, setCustomers] =
+    useState<CustomerOption[]>([])
+
   const [showForm, setShowForm] =
     useState(false)
 
@@ -189,29 +192,28 @@ function RepairManagement() {
         fetch('http://localhost:5000/api/customers'),
       ])
 
-      if (!repairsResponse.ok || !inventoryResponse.ok || !customersResponse.ok) {
-        throw new Error('Failed to load repairs, inventory or customers')
+      if (!repairsResponse.ok) {
+        throw new Error(`Repairs API failed: HTTP ${repairsResponse.status}`)
+      }
+      if (!inventoryResponse.ok) {
+        throw new Error(`Inventory API failed: HTTP ${inventoryResponse.status}`)
+      }
+      if (!customersResponse.ok) {
+        throw new Error(`Customers API failed: HTTP ${customersResponse.status}`)
       }
 
       const repairsData = await repairsResponse.json()
       const inventoryData = await inventoryResponse.json()
       const customersData = await customersResponse.json()
 
-      setRepairs(
-        repairsData
-      )
-
-      setInventory(
-        inventoryData
-      )
-
-
-      setCustomers(customersData)    } catch (err) {
-      console.error(err)
-
-      setError(
-        'Unable to connect to TechCare server. Make sure backend is running on port 5000.'
-      )
+      setRepairs(repairsData)
+      setInventory(inventoryData)
+      setCustomers(customersData)
+    } catch (err) {
+      console.error('Repair Management data load failed:', err)
+      setError(err instanceof Error
+        ? `Unable to load Repair Management data: ${err.message}. Check browser Console for details.`
+        : 'Unable to load Repair Management data. Check browser Console for details.')
     } finally {
       setLoading(false)
     }
