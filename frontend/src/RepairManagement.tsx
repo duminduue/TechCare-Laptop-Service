@@ -618,6 +618,18 @@ function RepairManagement() {
               aiTopPredictions:
                 aiDiagnosis.topPredictions ||
                 [],
+              aiDiagnosisText:
+                aiDiagnosis.diagnosis ||
+                "",
+              aiRecommendedChecks:
+                aiDiagnosis.checks ||
+                [],
+              aiRecommendedParts:
+                aiDiagnosis.recommendedParts ||
+                [],
+              aiEstimatedCost:
+                aiDiagnosis.estimatedCost ||
+                null,
             }
           : {}),
       }
