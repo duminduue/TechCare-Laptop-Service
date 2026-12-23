@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'\nimport './CustomerManagement.css'
 
 type Customer = {
   _id: string; customerId: string; name: string; phone: string; email: string
