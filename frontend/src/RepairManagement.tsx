@@ -128,8 +128,6 @@ function RepairManagement() {
 
   const [customers, setCustomers] = useState<CustomerOption[]>([])
 
-  const [customers, setCustomers] = useState<CustomerOption[]>([])
-
   const [inventory, setInventory] =
     useState<InventoryItem[]>([])
 
