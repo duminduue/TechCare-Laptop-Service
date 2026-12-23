@@ -11,7 +11,7 @@ type InventoryItem = {
   unitPrice: number
 }
 
-type RepairPart = {
+type CustomerOption = { _id: string; customerId: string; name: string; phone: string; email?: string }\n\ntype RepairPart = {
   inventoryId: string
   partName: string
   quantity: number
@@ -1090,16 +1090,23 @@ function RepairManagement() {
             {/* CUSTOMER */}
 
             <label>
-              Customer Name *
+              Registered Customer *
 
+              <select
+                value={customers.some(c => c.name === form.customer && c.phone === form.phone) ? form.customer + "|" + form.phone : "manual"}
+                onChange={(e) => {
+                  const selected = customers.find(c => c.name + "|" + c.phone === e.target.value)
+                  if (selected) setForm(old => ({ ...old, customer: selected.name, phone: selected.phone }))
+                  else setForm(old => ({ ...old, customer: "", phone: "" }))
+                }}
+              >
+                <option value="manual">Manual / Not Registered</option>
+                {customers.map(c => <option key={c._id} value={c.name + "|" + c.phone}>{c.customerId} — {c.name} ({c.phone})</option>)}
+              </select>
               <input
                 name="customer"
-                value={
-                  form.customer
-                }
-                onChange={
-                  updateField
-                }
+                value={form.customer}
+                onChange={updateField}
                 required
                 placeholder="Enter customer name"
               />
