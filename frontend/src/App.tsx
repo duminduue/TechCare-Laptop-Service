@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 
 import RepairManagement from './RepairManagement'
 import InventoryManagement from './InventoryManagement'
-import AIIntelligence from './AIIntelligence'\nimport CustomerManagement from './CustomerManagement'
+import AIIntelligence from './AIIntelligence'
+import CustomerManagement from './CustomerManagement'
 
 import './App.css'
 
