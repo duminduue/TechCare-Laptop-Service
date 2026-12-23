@@ -22,6 +22,7 @@ type RepairPart = {
 
 type Repair = {
   _id: string
+  customerId?: string
   jobId: string
   customer: string
   phone: string
