@@ -221,6 +221,11 @@ function App() {
         ========================== */}
 
         {activePage ===
+          'Customers' && (
+          <CustomerManagement />
+        )}
+
+        {activePage ===
           'AI Intelligence' && (
           <AIIntelligence />
         )}
@@ -544,7 +549,9 @@ function App() {
           activePage !==
             'Inventory' &&
           activePage !==
-            'AI Intelligence' && (
+            'AI Intelligence' &&
+          activePage !==
+            'Customers' && (
 
           <div className="panel">
 
