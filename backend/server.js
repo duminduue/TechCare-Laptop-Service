@@ -89,8 +89,9 @@ const repairPartSchema = new mongoose.Schema(
 
 
 const repairSchema = new mongoose.Schema(
+
   {
-    customerId: { type: mongoose.Schema.Types.ObjectId, ref: "Customer", default: null },
+
     jobId: {
 
       type: String,
@@ -233,14 +234,21 @@ const repairSchema = new mongoose.Schema(
 
 
 
+/* =====================================================
+   CUSTOMER SCHEMA
+===================================================== */
 const customerSchema = new mongoose.Schema({
   customerId: { type: String, unique: true, index: true },
   name: { type: String, required: true, trim: true },
-  phone: { type: String, required: true, trim: true, index: true },
+  phone: { type: String, required: true, trim: true },
   email: { type: String, default: "", trim: true, lowercase: true },
   address: { type: String, default: "", trim: true },
-  notes: { type: String, default: "", trim: true },
 }, { timestamps: true });
+
+customerSchema.pre("validate", function(next) {
+  if (!this.customerId) this.customerId = "CUS-" + Math.random().toString(36).slice(2, 10).toUpperCase();
+  next();
+});
 const Customer = mongoose.model("Customer", customerSchema);
 
 const Repair = mongoose.model(
@@ -505,52 +513,6 @@ const StockHistory = mongoose.model(
 
 
 
-/* CUSTOMER MANAGEMENT API */
-app.get("/api/customers", async (req, res) => {
-  try {
-    const customers = await Customer.find().sort({ createdAt: -1 }).lean();
-    const rows = await Promise.all(customers.map(async c => {
-      const repairs = await Repair.find({ $or: [{ customerId: c._id }, { phone: c.phone }] }).lean();
-      return { ...c, totalRepairs: repairs.length, activeRepairs: repairs.filter(r => !["Completed", "Delivered", "Cancelled"].includes(r.status)).length, totalRepairCost: repairs.reduce((sum, r) => sum + (Number(r.cost) || 0), 0), repeatCustomer: repairs.length > 1 };
-    }));
-    res.json(rows);
-  } catch (e) { res.status(500).json({ message: e.message }); }
-});
-app.post("/api/customers", async (req, res) => {
-  try {
-    const { name, phone, email = "", address = "", notes = "" } = req.body;
-    if (!String(name || "").trim() || !String(phone || "").trim()) return res.status(400).json({ message: "Name and phone are required." });
-    if (await Customer.findOne({ phone: String(phone).trim() })) return res.status(409).json({ message: "Phone number already exists." });
-    res.status(201).json(await new Customer({ customerId: "CUS-" + Date.now().toString().slice(-8), name, phone, email, address, notes }).save());
-  } catch (e) { res.status(400).json({ message: e.message }); }
-});
-app.put("/api/customers/:id", async (req, res) => {
-  try {
-    const { name, phone, email = "", address = "", notes = "" } = req.body;
-    if (!String(name || "").trim() || !String(phone || "").trim()) return res.status(400).json({ message: "Name and phone are required." });
-    if (await Customer.findOne({ phone: String(phone).trim(), _id: { $ne: req.params.id } })) return res.status(409).json({ message: "Phone number already belongs to another customer." });
-    const c = await Customer.findByIdAndUpdate(req.params.id, { name, phone, email, address, notes }, { new: true, runValidators: true });
-    if (!c) return res.status(404).json({ message: "Customer not found." });
-    await Repair.updateMany({ customerId: c._id }, { customer: c.name, phone: c.phone });
-    res.json(c);
-  } catch (e) { res.status(400).json({ message: e.message }); }
-});
-app.get("/api/customers/:id/repairs", async (req, res) => {
-  try {
-    const c = await Customer.findById(req.params.id);
-    if (!c) return res.status(404).json({ message: "Customer not found." });
-    res.json(await Repair.find({ $or: [{ customerId: c._id }, { phone: c.phone }] }).sort({ createdAt: -1 }));
-  } catch (e) { res.status(500).json({ message: e.message }); }
-});
-app.delete("/api/customers/:id", async (req, res) => {
-  try {
-    const c = await Customer.findById(req.params.id);
-    if (!c) return res.status(404).json({ message: "Customer not found." });
-    if (await Repair.countDocuments({ $or: [{ customerId: c._id }, { phone: c.phone }] })) return res.status(409).json({ message: "Customer has repair history; keep this record for audit." });
-    await c.deleteOne(); res.json({ message: "Customer deleted." });
-  } catch (e) { res.status(500).json({ message: e.message }); }
-});
-
 app.get("/", (req, res) => {
 
   res.send("TechCare API is running!");
@@ -558,6 +520,67 @@ app.get("/", (req, res) => {
 });
 
 
+
+/* =====================================================
+   CUSTOMER MANAGEMENT - CRUD + LIVE REPAIR HISTORY
+===================================================== */
+app.get("/api/customers", async (req, res) => {
+  try {
+    const [customers, repairs] = await Promise.all([Customer.find().sort({createdAt:-1}), Repair.find()]);
+    const activeStatuses = ["Received", "Diagnosing", "Waiting", "Repairing", "Ready"];
+    const result = customers.map(customer => {
+      const linked = repairs.filter(r =>
+        (r.customer || "").trim().toLowerCase() === customer.name.trim().toLowerCase() &&
+        (r.phone || "").replace(/\D/g, "") === customer.phone.replace(/\D/g, "")
+      );
+      return { ...customer.toObject(), totalRepairs: linked.length,
+        activeRepairs: linked.filter(r => activeStatuses.includes(r.status)).length,
+        totalRepairCost: linked.reduce((sum,r) => sum + (Number(r.cost)||0),0),
+        repeatCustomer: linked.length > 1 };
+    });
+    res.json(result);
+  } catch(error) { res.status(500).json({message:error.message}); }
+});
+app.post("/api/customers", async (req,res) => {
+  try {
+    const name=String(req.body.name||"").trim(), phone=String(req.body.phone||"").trim();
+    if(!name || !phone) return res.status(400).json({message:"Customer name and phone are required."});
+    const duplicate=await Customer.findOne({phone});
+    if(duplicate) return res.status(409).json({message:"A customer with this phone number already exists."});
+    const customer=await Customer.create({...req.body,name,phone});
+    res.status(201).json(customer);
+  } catch(error) { res.status(400).json({message:error.message}); }
+});
+app.put("/api/customers/:id", async (req,res) => {
+  try {
+    const name=String(req.body.name||"").trim(), phone=String(req.body.phone||"").trim();
+    if(!name || !phone) return res.status(400).json({message:"Customer name and phone are required."});
+    const duplicate=await Customer.findOne({_id:{$ne:req.params.id},phone});
+    if(duplicate) return res.status(409).json({message:"Another customer already uses this phone number."});
+    const customer=await Customer.findByIdAndUpdate(req.params.id,{...req.body,name,phone},{new:true,runValidators:true});
+    if(!customer) return res.status(404).json({message:"Customer not found."});
+    res.json(customer);
+  } catch(error) { res.status(400).json({message:error.message}); }
+});
+app.get("/api/customers/:id/history", async (req,res) => {
+  try {
+    const customer=await Customer.findById(req.params.id);
+    if(!customer) return res.status(404).json({message:"Customer not found."});
+    const repairs=await Repair.find({customer:customer.name,phone:customer.phone}).sort({createdAt:-1});
+    const activeStatuses=["Received","Diagnosing","Waiting","Repairing","Ready"];
+    res.json({customer,repairs,totalRepairs:repairs.length,
+      activeRepairs:repairs.filter(r=>activeStatuses.includes(r.status)).length,
+      totalRepairCost:repairs.reduce((sum,r)=>sum+(Number(r.cost)||0),0),
+      repeatCustomer:repairs.length>1});
+  } catch(error) { res.status(500).json({message:error.message}); }
+});
+app.delete("/api/customers/:id", async (req,res) => {
+  try {
+    const customer=await Customer.findByIdAndDelete(req.params.id);
+    if(!customer) return res.status(404).json({message:"Customer not found."});
+    res.json({message:"Customer deleted. Existing repair records are preserved."});
+  } catch(error) { res.status(500).json({message:error.message}); }
+});
 
 /* =====================================================
 
@@ -614,9 +637,11 @@ app.post("/api/repairs", async (req, res) => {
   try {
 
     const {
+
       jobId,
-      customerId,
+
       customer,
+
       phone,
 
       brand,
@@ -650,20 +675,99 @@ app.post("/api/repairs", async (req, res) => {
 
 
 
-    const linkedCustomer = customerId ? await Customer.findById(customerId) : null;
-    if (customerId && !linkedCustomer) return res.status(404).json({ message: "Selected customer was not found." });
+    /* -----------------------------------------------
 
-    /* CREATE REPAIR */
+       VALIDATE PARTS
+
+    ------------------------------------------------ */
+
+
+
+    for (const part of partsUsed) {
+
+      const inventory =
+
+        await Inventory.findById(
+
+          part.inventoryId
+
+        );
+
+
+
+      if (!inventory) {
+
+        return res.status(404).json({
+
+          message:
+
+            `Inventory part not found: ${part.partName}`,
+
+        });
+
+      }
+
+
+
+      if (
+
+        !part.quantity ||
+
+        part.quantity <= 0
+
+      ) {
+
+        return res.status(400).json({
+
+          message:
+
+            "Part quantity must be greater than 0.",
+
+        });
+
+      }
+
+
+
+      if (
+
+        inventory.quantity <
+
+        part.quantity
+
+      ) {
+
+        return res.status(400).json({
+
+          message:
+
+            `Not enough stock for ${inventory.partName}. Available: ${inventory.quantity}`,
+
+        });
+
+      }
+
+    }
+
+
+
+    /* -----------------------------------------------
+
+       CREATE REPAIR
+
+    ------------------------------------------------ */
 
 
 
     const repair =
 
       new Repair({
+
         jobId,
-        customerId: linkedCustomer ? linkedCustomer._id : null,
-        customer: linkedCustomer ? linkedCustomer.name : customer,
-        phone: linkedCustomer ? linkedCustomer.phone : phone,
+
+        customer,
+
+        phone,
 
         brand,
 

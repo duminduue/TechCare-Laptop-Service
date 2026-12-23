@@ -216,6 +216,8 @@ function App() {
           <InventoryManagement />
         )}
 
+        {activePage === 'Customers' && <CustomerManagement />}
+
         {/* =========================
             AI INTELLIGENCE
         ========================== */}

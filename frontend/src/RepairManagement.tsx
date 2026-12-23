@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
 
-type CustomerOption = { _id: string; customerId: string; name: string; phone: string }
-
 type InventoryItem = {
   _id: string
   partName: string
@@ -13,6 +11,8 @@ type InventoryItem = {
   unitPrice: number
 }
 
+type CustomerOption = { _id: string; customerId: string; name: string; phone: string; email?: string }
+
 type RepairPart = {
   inventoryId: string
   partName: string
@@ -22,7 +22,6 @@ type RepairPart = {
 
 type Repair = {
   _id: string
-  customerId?: string
   jobId: string
   customer: string
   phone: string
@@ -47,7 +46,6 @@ type Repair = {
 }
 
 type RepairForm = {
-  customerId: string
   customer: string
   phone: string
   brand: string
@@ -96,8 +94,6 @@ type AIDiagnosis = {
 const API_URL =
   'http://localhost:5000/api/repairs'
 
-const CUSTOMER_URL = 'http://localhost:5000/api/customers'
-
 const INVENTORY_URL =
   'http://localhost:5000/api/inventory'
 
@@ -116,7 +112,6 @@ const statusOptions = [
 ]
 
 const emptyForm: RepairForm = {
-  customerId: '',
   customer: '',
   phone: '',
   brand: '',
@@ -134,8 +129,6 @@ const emptyForm: RepairForm = {
 function RepairManagement() {
   const [repairs, setRepairs] =
     useState<Repair[]>([])
-
-  const [customers, setCustomers] = useState<CustomerOption[]>([])
 
   const [inventory, setInventory] =
     useState<InventoryItem[]>([])
@@ -190,25 +183,19 @@ function RepairManagement() {
       setLoading(true)
       setError('')
 
-      const [repairsResponse, inventoryResponse, customersResponse] = await Promise.all([fetch(API_URL), fetch(INVENTORY_URL), fetch(CUSTOMER_URL)])
+      const [repairsResponse, inventoryResponse, customersResponse] = await Promise.all([
+        fetch(API_URL),
+        fetch(INVENTORY_URL),
+        fetch('http://localhost:5000/api/customers'),
+      ])
 
-      if (
-        !repairsResponse.ok ||
-        !inventoryResponse.ok ||
-        !customersResponse.ok
-      ) {
-        throw new Error(
-          'Failed to load data'
-        )
+      if (!repairsResponse.ok || !inventoryResponse.ok || !customersResponse.ok) {
+        throw new Error('Failed to load repairs, inventory or customers')
       }
 
-      const repairsData =
-        await repairsResponse.json()
-
-      const inventoryData =
-        await inventoryResponse.json()
+      const repairsData = await repairsResponse.json()
+      const inventoryData = await inventoryResponse.json()
       const customersData = await customersResponse.json()
-      setCustomers(customersData)
 
       setRepairs(
         repairsData
@@ -217,7 +204,9 @@ function RepairManagement() {
       setInventory(
         inventoryData
       )
-    } catch (err) {
+
+
+      setCustomers(customersData)    } catch (err) {
       console.error(err)
 
       setError(
@@ -295,7 +284,6 @@ function RepairManagement() {
     setShowAIResult(false)
 
     setForm({
-      customerId: repair.customerId || '',
       customer:
         repair.customer,
 
@@ -581,7 +569,6 @@ function RepairManagement() {
       setSuccess('')
 
       const repairData = {
-        ...(form.customerId ? { customerId: form.customerId } : {}),
         customer:
           form.customer,
 
@@ -1098,30 +1085,23 @@ function RepairManagement() {
             {/* CUSTOMER */}
 
             <label>
-              Registered Customer
+              Registered Customer *
+
               <select
-                value={form.customerId}
+                value={customers.some(c => c.name === form.customer && c.phone === form.phone) ? form.customer + "|" + form.phone : "manual"}
                 onChange={(e) => {
-                  const selected = customers.find((c) => c._id === e.target.value)
-                  setForm((old) => ({ ...old, customerId: selected?._id || '', customer: selected?.name || old.customer, phone: selected?.phone || old.phone }))
+                  const selected = customers.find(c => c.name + "|" + c.phone === e.target.value)
+                  if (selected) setForm(old => ({ ...old, customer: selected.name, phone: selected.phone }))
+                  else setForm(old => ({ ...old, customer: "", phone: "" }))
                 }}
               >
-                <option value="">Manual entry / unregistered customer</option>
-                {customers.map((customer) => <option key={customer._id} value={customer._id}>{customer.customerId} — {customer.name} ({customer.phone})</option>)}
+                <option value="manual">Manual / Not Registered</option>
+                {customers.map(c => <option key={c._id} value={c.name + "|" + c.phone}>{c.customerId} — {c.name} ({c.phone})</option>)}
               </select>
-            </label>
-
-            <label>
-              Customer Name *
-
               <input
                 name="customer"
-                value={
-                  form.customer
-                }
-                onChange={
-                  updateField
-                }
+                value={form.customer}
+                onChange={updateField}
                 required
                 placeholder="Enter customer name"
               />
