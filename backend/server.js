@@ -89,9 +89,8 @@ const repairPartSchema = new mongoose.Schema(
 
 
 const repairSchema = new mongoose.Schema(
-
   {
-
+    customerId: { type: mongoose.Schema.Types.ObjectId, ref: "Customer", default: null },
     jobId: {
 
       type: String,
@@ -229,6 +228,16 @@ const repairSchema = new mongoose.Schema(
 );
 
 
+
+const customerSchema = new mongoose.Schema({
+  customerId: { type: String, unique: true, index: true },
+  name: { type: String, required: true, trim: true },
+  phone: { type: String, required: true, trim: true, index: true },
+  email: { type: String, default: "", trim: true, lowercase: true },
+  address: { type: String, default: "", trim: true },
+  notes: { type: String, default: "", trim: true },
+}, { timestamps: true });
+const Customer = mongoose.model("Customer", customerSchema);
 
 const Repair = mongoose.model(
 
