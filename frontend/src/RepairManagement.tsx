@@ -262,50 +262,16 @@ function RepairManagement() {
 
   const openAddForm = () => {
     setEditingRepair(null)
-
     setSelectedParts([])
-
-    setAiDiagnosis(repair.aiPrediction || repair.aiDiagnosisText ? {
-      success: true,
-      input: { brand: repair.brand, model: repair.model, fault: repair.fault },
-      diagnosis: repair.aiDiagnosisText || repair.diagnosis || "",
-      prediction: repair.aiPrediction || "",
-      checks: repair.aiRecommendedChecks || [],
-      recommendedParts: repair.aiRecommendedParts || [],
-      estimatedCost: repair.aiEstimatedCost || { min: 0, max: 0, currency: "LKR" },
-      confidence: repair.aiConfidence ?? 0,
-      topPredictions: repair.aiTopPredictions || [],
-      modelVersion: repair.aiModelVersion || "",
-      dataSource: repair.aiDataSource || "",
-      message: "Saved diagnosis",
-    } : null)
+    setAiDiagnosis(null)
     setShowAIResult(false)
 
     setForm({
       ...emptyForm,
-      date: new Date()
-        .toISOString()
-        .split('T')[0],
+      date: new Date().toISOString().split('T')[0],
     })
 
-    if (repair.aiPrediction || repair.aiDiagnosisText) {
-      setAiDiagnosis({
-        success: true,
-        input: { brand: repair.brand, model: repair.model, fault: repair.fault },
-        diagnosis: repair.aiDiagnosisText || repair.diagnosis || "Saved AI diagnosis",
-        prediction: repair.aiPrediction || "",
-        checks: repair.aiRecommendedChecks || [],
-        recommendedParts: repair.aiRecommendedParts || [],
-        estimatedCost: repair.aiEstimatedCost || { min: 0, max: 0, currency: "LKR" },
-        confidence: repair.aiConfidence ?? 0,
-        topPredictions: repair.aiTopPredictions || [],
-        modelVersion: repair.aiModelVersion || "",
-        dataSource: repair.aiDataSource || "",
-        message: "Previously saved AI diagnosis",
-      })
-    }
     setShowForm(true)
-
     setError('')
     setSuccess('')
   }
