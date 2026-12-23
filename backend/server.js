@@ -610,11 +610,9 @@ app.post("/api/repairs", async (req, res) => {
   try {
 
     const {
-
       jobId,
-
+      customerId,
       customer,
-
       phone,
 
       brand,
@@ -644,99 +642,20 @@ app.post("/api/repairs", async (req, res) => {
 
 
 
-    /* -----------------------------------------------
+    const linkedCustomer = customerId ? await Customer.findById(customerId) : null;
+    if (customerId && !linkedCustomer) return res.status(404).json({ message: "Selected customer was not found." });
 
-       VALIDATE PARTS
-
-    ------------------------------------------------ */
-
-
-
-    for (const part of partsUsed) {
-
-      const inventory =
-
-        await Inventory.findById(
-
-          part.inventoryId
-
-        );
-
-
-
-      if (!inventory) {
-
-        return res.status(404).json({
-
-          message:
-
-            `Inventory part not found: ${part.partName}`,
-
-        });
-
-      }
-
-
-
-      if (
-
-        !part.quantity ||
-
-        part.quantity <= 0
-
-      ) {
-
-        return res.status(400).json({
-
-          message:
-
-            "Part quantity must be greater than 0.",
-
-        });
-
-      }
-
-
-
-      if (
-
-        inventory.quantity <
-
-        part.quantity
-
-      ) {
-
-        return res.status(400).json({
-
-          message:
-
-            `Not enough stock for ${inventory.partName}. Available: ${inventory.quantity}`,
-
-        });
-
-      }
-
-    }
-
-
-
-    /* -----------------------------------------------
-
-       CREATE REPAIR
-
-    ------------------------------------------------ */
+    /* CREATE REPAIR */
 
 
 
     const repair =
 
       new Repair({
-
         jobId,
-
-        customer,
-
-        phone,
+        customerId: linkedCustomer ? linkedCustomer._id : null,
+        customer: linkedCustomer ? linkedCustomer.name : customer,
+        phone: linkedCustomer ? linkedCustomer.phone : phone,
 
         brand,
 
