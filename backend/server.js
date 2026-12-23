@@ -234,6 +234,23 @@ const repairSchema = new mongoose.Schema(
 
 
 
+/* =====================================================
+   CUSTOMER SCHEMA
+===================================================== */
+const customerSchema = new mongoose.Schema({
+  customerId: { type: String, unique: true, index: true },
+  name: { type: String, required: true, trim: true },
+  phone: { type: String, required: true, trim: true },
+  email: { type: String, default: "", trim: true, lowercase: true },
+  address: { type: String, default: "", trim: true },
+}, { timestamps: true });
+
+customerSchema.pre("validate", function(next) {
+  if (!this.customerId) this.customerId = "CUS-" + Math.random().toString(36).slice(2, 10).toUpperCase();
+  next();
+});
+const Customer = mongoose.model("Customer", customerSchema);
+
 const Repair = mongoose.model(
 
   "Repair",
@@ -503,6 +520,67 @@ app.get("/", (req, res) => {
 });
 
 
+
+/* =====================================================
+   CUSTOMER MANAGEMENT - CRUD + LIVE REPAIR HISTORY
+===================================================== */
+app.get("/api/customers", async (req, res) => {
+  try {
+    const [customers, repairs] = await Promise.all([Customer.find().sort({createdAt:-1}), Repair.find()]);
+    const activeStatuses = ["Received", "Diagnosing", "Waiting", "Repairing", "Ready"];
+    const result = customers.map(customer => {
+      const linked = repairs.filter(r =>
+        (r.customer || "").trim().toLowerCase() === customer.name.trim().toLowerCase() &&
+        (r.phone || "").replace(/\\D/g, "") === customer.phone.replace(/\\D/g, "")
+      );
+      return { ...customer.toObject(), totalRepairs: linked.length,
+        activeRepairs: linked.filter(r => activeStatuses.includes(r.status)).length,
+        totalRepairCost: linked.reduce((sum,r) => sum + (Number(r.cost)||0),0),
+        repeatCustomer: linked.length > 1 };
+    });
+    res.json(result);
+  } catch(error) { res.status(500).json({message:error.message}); }
+});
+app.post("/api/customers", async (req,res) => {
+  try {
+    const name=String(req.body.name||"").trim(), phone=String(req.body.phone||"").trim();
+    if(!name || !phone) return res.status(400).json({message:"Customer name and phone are required."});
+    const duplicate=await Customer.findOne({phone});
+    if(duplicate) return res.status(409).json({message:"A customer with this phone number already exists."});
+    const customer=await Customer.create({...req.body,name,phone});
+    res.status(201).json(customer);
+  } catch(error) { res.status(400).json({message:error.message}); }
+});
+app.put("/api/customers/:id", async (req,res) => {
+  try {
+    const name=String(req.body.name||"").trim(), phone=String(req.body.phone||"").trim();
+    if(!name || !phone) return res.status(400).json({message:"Customer name and phone are required."});
+    const duplicate=await Customer.findOne({_id:{$ne:req.params.id},phone});
+    if(duplicate) return res.status(409).json({message:"Another customer already uses this phone number."});
+    const customer=await Customer.findByIdAndUpdate(req.params.id,{...req.body,name,phone},{new:true,runValidators:true});
+    if(!customer) return res.status(404).json({message:"Customer not found."});
+    res.json(customer);
+  } catch(error) { res.status(400).json({message:error.message}); }
+});
+app.get("/api/customers/:id/history", async (req,res) => {
+  try {
+    const customer=await Customer.findById(req.params.id);
+    if(!customer) return res.status(404).json({message:"Customer not found."});
+    const repairs=await Repair.find({customer:customer.name,phone:customer.phone}).sort({createdAt:-1});
+    const activeStatuses=["Received","Diagnosing","Waiting","Repairing","Ready"];
+    res.json({customer,repairs,totalRepairs:repairs.length,
+      activeRepairs:repairs.filter(r=>activeStatuses.includes(r.status)).length,
+      totalRepairCost:repairs.reduce((sum,r)=>sum+(Number(r.cost)||0),0),
+      repeatCustomer:repairs.length>1});
+  } catch(error) { res.status(500).json({message:error.message}); }
+});
+app.delete("/api/customers/:id", async (req,res) => {
+  try {
+    const customer=await Customer.findByIdAndDelete(req.params.id);
+    if(!customer) return res.status(404).json({message:"Customer not found."});
+    res.json({message:"Customer deleted. Existing repair records are preserved."});
+  } catch(error) { res.status(500).json({message:error.message}); }
+});
 
 /* =====================================================
 
