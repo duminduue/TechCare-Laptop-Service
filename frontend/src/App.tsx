@@ -223,11 +223,6 @@ function App() {
         ========================== */}
 
         {activePage ===
-          'Customers' && (
-          <CustomerManagement />
-        )}
-
-        {activePage ===
           'AI Intelligence' && (
           <AIIntelligence />
         )}
