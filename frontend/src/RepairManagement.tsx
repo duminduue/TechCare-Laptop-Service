@@ -11,7 +11,9 @@ type InventoryItem = {
   unitPrice: number
 }
 
-type CustomerOption = { _id: string; customerId: string; name: string; phone: string; email?: string }\n\ntype RepairPart = {
+type CustomerOption = { _id: string; customerId: string; name: string; phone: string; email?: string }
+
+type RepairPart = {
   inventoryId: string
   partName: string
   quantity: number
@@ -181,28 +183,19 @@ function RepairManagement() {
       setLoading(true)
       setError('')
 
-      const [
-        repairsResponse,
-        inventoryResponse,
-      ] = await Promise.all([
+      const [repairsResponse, inventoryResponse, customersResponse] = await Promise.all([
         fetch(API_URL),
         fetch(INVENTORY_URL),
+        fetch('http://localhost:5000/api/customers'),
       ])
 
-      if (
-        !repairsResponse.ok ||
-        !inventoryResponse.ok
-      ) {
-        throw new Error(
-          'Failed to load data'
-        )
+      if (!repairsResponse.ok || !inventoryResponse.ok || !customersResponse.ok) {
+        throw new Error('Failed to load repairs, inventory or customers')
       }
 
-      const repairsData =
-        await repairsResponse.json()
-
-      const inventoryData =
-        await inventoryResponse.json()
+      const repairsData = await repairsResponse.json()
+      const inventoryData = await inventoryResponse.json()
+      const customersData = await customersResponse.json()
 
       setRepairs(
         repairsData
@@ -211,7 +204,9 @@ function RepairManagement() {
       setInventory(
         inventoryData
       )
-    } catch (err) {
+
+
+      setCustomers(customersData)    } catch (err) {
       console.error(err)
 
       setError(
